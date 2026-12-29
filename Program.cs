@@ -81,24 +81,30 @@ static void BuildBank(string xmlPath, string wavDir, string output)
     var streams = root.Element("Streams")?.Elements("Item").ToList();
     if (streams is not { Count: > 0 }) throw new InvalidDataException("No streams in bank XML.");
     // CodeWalker can silently skip a missing file. Fail before writing an empty bank.
+    var multichannel = string.Equals((string)root.Element("MultiChannel")?.Attribute("value"), "true", StringComparison.OrdinalIgnoreCase);
     foreach (var stream in streams)
     {
         var name = stream.Element("FileName")?.Value;
+        var audio = stream.Descendants("Codec").Any(x => x.Value is "PCM" or "ADPCM");
+        var wave = name?.EndsWith(".wav", StringComparison.OrdinalIgnoreCase) == true;
+        if (audio && !wave)
+            throw new InvalidDataException("A PCM or ADPCM stream needs a .wav FileName.");
         if (string.IsNullOrWhiteSpace(name))
-        {
-            if (stream.Descendants("Codec").Any(x => x.Value == "PCM"))
-                throw new InvalidDataException("A PCM stream needs a FileName.");
             continue; // container metadata stream
-        }
+        if (name.IndexOfAny(['/', '\\', ':']) >= 0)
+            throw new InvalidDataException("Use a plain file name. Pass the directory separately.");
+        if (wave && !multichannel && (!audio || !stream.Descendants("Type").Any(x => x.Value == "data")))
+            throw new InvalidDataException($"Missing data or format chunk for {name}.");
         var path = Path.Combine(wavDir, name);
         if (!File.Exists(path)) throw new FileNotFoundException($"Missing wave input: {path}");
-        if (name.EndsWith(".wav", StringComparison.OrdinalIgnoreCase)) CheckWave(path, stream);
+        if (wave) CheckWave(path, stream);
     }
     var bank = XmlAwc.AwcYft(xml, wavDir);
     if (bank?.Streams?.Length != streams.Count)
         throw new InvalidDataException("Bank stream count differs from the XML.");
     foreach (var stream in bank.Streams)
-        if (stream.DataChunk != null && stream.DataChunk.Data is not { Length: > 0 })
+        if ((stream.DataChunk != null || (!multichannel && stream.FormatChunk != null)) &&
+            stream.DataChunk?.Data is not { Length: > 0 })
             throw new InvalidDataException("Empty audio data. Check the source WAV format and file name.");
     Save(output, bank.Save());
     Console.WriteLine($"{output} ({bank.Streams.Length} streams)");

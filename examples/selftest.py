@@ -39,9 +39,15 @@ def check(out):
     run("awc", HERE / "bank.xml", out, bank, expect=1)
     tone(wav, 2)
     run("awc", HERE / "bank.xml", out, bank, expect=1)
+    pcm = tone(wav)
+    template = (HERE / "bank.xml").read_text(encoding="utf-8")
+    invalid = out / "invalid.xml"
+    for old, new in (("<Item><Type>data</Type></Item>", ""), ("tone.wav", "sub/tone.wav"),
+                     ("tone.wav", "tone.bin"), ('Samples value="44100"', 'Samples value="44099"')):
+        invalid.write_text(template.replace(old, new), encoding="utf-8")
+        run("awc", invalid, out, bank, expect=1)
     if bank.exists():
         raise RuntimeError("Bad input produced a bank")
-    pcm = tone(wav)
     run("awc", HERE / "bank.xml", out, bank)
     run("readawc", bank, extracted)
     [generated] = extracted.glob("*.wav")

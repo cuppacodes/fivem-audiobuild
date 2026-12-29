@@ -30,7 +30,7 @@ The examples use standard Python 3.9+ and work without GTA V or a FiveM server. 
 python examples/selftest.py
 ```
 
-The test creates a one-second diagnostic tone in a temporary directory, packs and extracts it, and compares all 44,100 PCM samples. It also checks the Dat54 sound reference and Dat151 record type. The initial missing-file and stereo-file errors are expected. Look for the final `PASS` line.
+The test creates a one-second diagnostic tone in a temporary directory, packs and extracts it, and compares all 44,100 PCM samples. It also checks the Dat54 sound reference and Dat151 record type. The test deliberately rejects missing or stereo WAVs, malformed stream definitions, incorrect file names and mismatched sample counts. Look for the final `PASS` line.
 
 ### Build a bank and a sound set
 
@@ -46,7 +46,7 @@ python examples/selftest.py --tone
 
 [bank.xml](examples/bank.xml) declares a stream named `ab_test_tone`. Its `FileName` selects `tone.wav` from the directory passed to `awc`. In [sounds.xml](examples/sounds.xml), the `SimpleSound` uses that stream name without a file extension. The sound set connects the event `beep` to that sound. On readback, CodeWalker may represent names with hashes.
 
-For your own short effects, start with a standard mono, 16-bit PCM WAV. The example uses 44.1 kHz. Set `SampleRate` and `Samples` to the input rate and frame count. The reader expects a 16-byte `fmt ` chunk followed immediately by `data`. Export a plain WAV with no intervening metadata chunks if the tool rejects your header.
+For your own short effects, start with a standard mono, 16-bit PCM WAV. The example uses 44.1 kHz. Set `SampleRate` and `Samples` to the input rate and frame count. The reader expects a 16-byte `fmt ` chunk followed immediately by `data`. Use a plain file name in the XML and supply its directory on the command line. Export a plain WAV with no intervening metadata chunks if the tool rejects your header.
 
 ### Verify a game configuration
 
@@ -95,4 +95,4 @@ Keep local game extracts private. No game files or keys are included in this rep
 
 ## Credits and licence
 
-Derived from the [audiobuild tool in Skiver Runt](https://github.com/cuppacodes/skiver-runt/tree/53484fba99f5cce9e5e44de4b8ef5772c630fa4f/tools/audiobuild). The wrapper and examples are published under [GPLv3](LICENSE). [CodeWalker](https://github.com/dexyfex/CodeWalker) by dexyfex provides the file format support. Obtain it separately and check its terms before redistributing any of its code or compiled libraries.
+Derived from the [audiobuild tool in Skiver Runt](https://github.com/cuppacodes/skiver-runt/tree/53484fba99f5cce9e5e44de4b8ef5772c630fa4f/tools/audiobuild). The wrapper and examples are published under [GPLv3](LICENSE). [CodeWalker](https://github.com/dexyfex/CodeWalker) by dexyfex provides the file format support. The tested CodeWalker revision has no top-level licence file. Obtain that dependency separately and confirm permission before redistributing its code or binaries.
