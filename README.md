@@ -68,7 +68,39 @@ data_file 'AUDIO_SOUNDDATA' 'audio/abtest_sounds.dat'
 data_file 'AUDIO_WAVEPACK' 'sfx/dlc_abtest'
 ```
 
-The snippet illustrates mounting. The self-test checks files only. Check actual event playback in your game build.
+The snippet illustrates mounting. For a one-shot stream, use `<LoopPoint value="-1"/>` as in the example. A value of zero can cause the sound to repeat from the first frame. The self-test checks that this setting survives the round trip. Check actual event playback in your game build.
+
+On the client, request the mounted bank before playing its first event. This example waits up to five seconds, plays the test tone once when requested and releases the bank when the resource stops.
+
+```lua
+local bank = [[DLC_ABTEST\abtest]]
+local loaded, pending = false, false
+
+RegisterCommand('abtone', function()
+    if pending then return end
+    pending = true
+    CreateThread(function()
+        local start = GetGameTimer()
+        while not loaded and GetGameTimer() - start < 5000 do
+            local ready = RequestScriptAudioBank(bank, false)
+            loaded = ready == true or ready == 1
+            if not loaded then Wait(50) end
+        end
+        pending = false
+        if loaded then
+            PlaySoundFrontend(-1, 'beep', 'ab_test_set', false)
+        else
+            print('Test bank unavailable')
+        end
+    end)
+end, false)
+
+AddEventHandler('onClientResourceStop', function(resource)
+    if resource == GetCurrentResourceName() and loaded then
+        ReleaseNamedScriptAudioBank(bank)
+    end
+end)
+```
 
 ## Commands
 

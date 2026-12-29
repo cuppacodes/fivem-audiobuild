@@ -50,6 +50,9 @@ def check(out):
         raise RuntimeError("Bad input produced a bank")
     run("awc", HERE / "bank.xml", out, bank)
     run("readawc", bank, extracted)
+    bank_xml = ET.parse(extracted / "abtest.awc.xml")
+    if bank_xml.find(".//LoopPoint").get("value") != "-1":
+        raise RuntimeError("The test tone must be a one-shot")
     [generated] = extracted.glob("*.wav")
     with wave.open(str(generated), "rb") as source:
         if source.getparams()[:4] != (1, 2, 44100, 44100) or source.readframes(44100) != pcm:
