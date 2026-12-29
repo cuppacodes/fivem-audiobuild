@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Dat151>
+  <Version value="67865932"/>
+  <Items>
+    <Item type="StaticEmitterList">
+      <Name>ab_test_empty_list</Name>
+      <Emitters/>
+    </Item>
+  </Items>
+</Dat151>

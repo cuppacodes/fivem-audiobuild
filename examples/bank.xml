@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<AudioWaveContainer>
+  <Version value="1"/>
+  <ChunkIndices value="True"/>
+  <MultiChannelEncrypt value="False"/>
+  <WholeFileEncrypt value="False"/>
+  <Streams>
+    <Item>
+      <Name>ab_test_tone</Name>
+      <FileName>tone.wav</FileName>
+      <Chunks>
+        <Item><Type>peak</Type></Item>
+        <Item><Type>data</Type></Item>
+        <Item>
+          <Type>format</Type>
+          <Codec>PCM</Codec>
+          <Samples value="44100"/>
+          <SampleRate value="44100"/>
+          <Headroom value="0"/>
+          <PlayBegin value="0"/>
+          <PlayEnd value="0"/>
+          <LoopBegin value="0"/>
+          <LoopEnd value="0"/>
+          <LoopPoint value="0"/>
+          <Peak unk="0"/>
+        </Item>
+      </Chunks>
+    </Item>
+  </Streams>
+</AudioWaveContainer>

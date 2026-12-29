@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <CodeWalkerDir Condition="'$(CodeWalkerDir)' == ''">$(MSBuildProjectDirectory)/../CodeWalker</CodeWalkerDir>
+    <CoreProject>$(CodeWalkerDir)/CodeWalker.Core/CodeWalker.Core.csproj</CoreProject>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <ProjectReference Include="$(CoreProject)" />
+  </ItemGroup>
+  <Target Name="CheckCodeWalker" BeforeTargets="PrepareForBuild" Condition="!Exists('$(CoreProject)')">
+    <Error Text="Missing CodeWalker.Core. Clone CodeWalker alongside this repository or pass -p:CodeWalkerDir=PATH to dotnet build." />
+  </Target>
+</Project>

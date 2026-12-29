@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Dat54>
+  <Version value="67865932"/>
+  <ContainerPaths><Item>DLC_ABTEST\abtest</Item></ContainerPaths>
+  <Items>
+    <Item type="SimpleSound">
+      <Name>ab_test_beep</Name>
+      <Header><Flags value="0x00000000"/></Header>
+      <ContainerName>dlc_abtest/abtest</ContainerName>
+      <FileName>ab_test_tone</FileName>
+      <WaveSlotIndex value="0"/>
+    </Item>
+    <Item type="SoundSet">
+      <Name>ab_test_set</Name>
+      <Header><Flags value="0xAAAAAAAA"/></Header>
+      <SoundSets>
+        <Item>
+          <ScriptName>beep</ScriptName>
+          <ChildSound>ab_test_beep</ChildSound>
+        </Item>
+      </SoundSets>
+    </Item>
+  </Items>
+</Dat54>
