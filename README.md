@@ -30,7 +30,7 @@ The examples use standard Python 3.9+ and work without GTA V or a FiveM server. 
 python examples/selftest.py
 ```
 
-The test creates a one-second diagnostic tone in a temporary directory, packs and extracts it, and compares all 44,100 PCM samples. It also checks the Dat54 sound reference and Dat151 record type. The test deliberately rejects missing or stereo WAVs, malformed stream definitions, incorrect file names and mismatched sample counts. Look for the final `PASS` line.
+The test creates a one-second diagnostic tone in a temporary directory, packs and extracts it, and compares all 44,100 PCM samples. It checks the Dat54 sound set, its stream in the compiled bank and the Dat151 record type. It also checks that a second sound pointing to a missing stream fails, along with missing or stereo WAVs, malformed stream definitions, incorrect file names and mismatched sample counts. Look for the final `PASS` line.
 
 ### Build a bank and a sound set
 
@@ -40,6 +40,7 @@ To keep the output for inspection, run these steps in the same shell as the buil
 python examples/selftest.py --tone
 & $tool awc examples/bank.xml out out/abtest.awc
 & $tool rel examples/sounds.xml out/abtest_sounds.dat54.rel
+& $tool checkstreams out/abtest_sounds.dat54.rel out/abtest.awc
 & $tool readawc out/abtest.awc out/readback
 & $tool readrel out/abtest_sounds.dat54.rel out/readback/sounds.xml
 ```
@@ -110,7 +111,10 @@ end)
 | `readawc` | `bank.awc directory` | Bank XML and extracted streams |
 | `rel` | `input.xml output.rel` | Binary audio definitions |
 | `readrel` | `input.rel output.xml` | Readable audio definitions |
+| `checkstreams` | `sounds.dat54.rel bank.awc` | Check every SimpleSound stream ID against one compiled bank |
 | `dumprel` | `archive-path-suffix output.xml` | First local game REL matching the suffix |
+
+Run `checkstreams` after building both files. It expects at least one SimpleSound and a single container. The AWC stores only the low 29 bits of each stream name hash. The check compares those bits directly, even when the XML readback uses different names. It cannot distinguish hash collisions, verify the mounted path or confirm in-game playback. The standalone `rel` command still works without a bank.
 
 Use trusted inputs and a fresh output directory. Commands may overwrite existing outputs. Exit codes are `0` for success, `1` for a processing error and `2` for incorrect arguments.
 

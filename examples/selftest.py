@@ -1,4 +1,5 @@
 """Generate a test signal and round-trip both file types. No game installation needed."""
+import copy
 import math
 from pathlib import Path
 import struct
@@ -12,10 +13,12 @@ HERE = Path(__file__).resolve().parent
 DLL = HERE.parent / "bin/Release/net8.0/audiobuild.dll"
 
 
-def run(*args, expect=0):
+def run(*args, expect=0, error=None):
     result = subprocess.run(["dotnet", str(DLL), *map(str, args)], capture_output=True, text=True)
     if result.returncode != expect:
         raise RuntimeError(f"{args[0]} returned {result.returncode}: {result.stderr or result.stdout}")
+    if error and error not in result.stderr:
+        raise RuntimeError(f"Expected '{error}' from {args[0]}, got {result.stderr}")
     print((result.stdout or result.stderr).strip())
 
 
@@ -60,20 +63,30 @@ def check(out):
     for kind, number in (("sounds", 54), ("game", 151)):
         cfg = out / f"abtest_{kind}.dat{number}.rel"
         original = HERE / f"{kind}.xml"
-        copy = extracted / f"{kind}.xml"
+        readback = extracted / f"{kind}.xml"
         run("rel", original, cfg)
-        run("readrel", cfg, copy)
-        actual = ET.parse(copy).getroot()
+        run("readrel", cfg, readback)
+        actual = ET.parse(readback).getroot()
         expected = ET.parse(original).getroot()
         types = lambda node: sorted(x.get("type") for x in node.findall("Items/Item"))
         if actual.tag != expected.tag or types(actual) != types(expected):
-            raise RuntimeError(f"Incorrect record types in {copy}")
+            raise RuntimeError(f"Incorrect record types in {readback}")
         if number == 54:
+            run("checkstreams", cfg, bank)
             event = actual.find("Items/Item[@type='SoundSet']/SoundSets/Item")
             sound = actual.find("Items/Item[@type='SimpleSound']")
             if event.findtext("ChildSound") != sound.findtext("Name") or not sound.findtext("FileName"):
                 raise RuntimeError("SoundSet reference lost")
-    print("PASS: exact PCM, Dat54, Dat151 and negative tests")
+            # Keep the valid sound and add a second one whose stream is absent.
+            bad = copy.deepcopy(expected.find("Items/Item[@type='SimpleSound']"))
+            bad.find("Name").text = "ab_broken_sound"
+            bad.find("FileName").text = "missing_stream"
+            expected.find("Items").append(bad)
+            ET.ElementTree(expected).write(invalid, encoding="utf-8")
+            broken = out / "invalid.dat54.rel"
+            run("rel", invalid, broken)
+            run("checkstreams", broken, bank, expect=1, error="missing stream")
+    print("PASS: exact PCM, Dat54 stream references, Dat151 and negative tests")
 
 
 if __name__ == "__main__":

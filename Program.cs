@@ -9,6 +9,7 @@ const string help = """
       audiobuild rel     <config.xml> <config.rel>
       audiobuild readawc <bank.awc> <output-directory>
       audiobuild readrel <config.rel> <config.xml>
+      audiobuild checkstreams <sounds.dat54.rel> <bank.awc>
       audiobuild dumprel <archive-path-suffix> <config.xml>
     Only dumprel needs GTA5_DIR. Set GTA5_GEN9=1 for Enhanced.
     """;
@@ -34,21 +35,17 @@ try
             Console.WriteLine($"{output} ({rel.RelDatas.Length} records)");
             break;
         case ["readawc", var input, var directory]:
-            var awc = new AwcFile();
-            var data = File.ReadAllBytes(input);
-            awc.Load(data, new RpfResourceFileEntry { Name = Path.GetFileName(input), FileSize = (uint)data.Length });
-            if (!string.IsNullOrEmpty(awc.ErrorMessage) || awc.Streams is not { Length: > 0 })
-                throw new InvalidDataException(awc.ErrorMessage ?? "Bank contains no streams.");
+            var awc = ReadBank(input);
             Directory.CreateDirectory(directory);
             var file = Path.Combine(directory, Path.GetFileName(input) + ".xml");
             File.WriteAllText(file, AwcXml.GetXml(awc, directory));
             Console.WriteLine($"{file} ({awc.Streams.Length} streams)");
             break;
         case ["readrel", var input, var output]:
-            var bytes = File.ReadAllBytes(input);
-            var fileRel = new RelFile();
-            fileRel.Load(bytes, new RpfBinaryFileEntry { Name = Path.GetFileName(input), FileSize = (uint)bytes.Length });
-            WriteConfig(fileRel, output);
+            WriteConfig(ReadConfig(input), output);
+            break;
+        case ["checkstreams", var sounds, var bank]:
+            CheckStreams(ReadConfig(sounds), ReadBank(bank));
             break;
         case ["dumprel", var suffix, var output]:
             WriteConfig(FindConfig(suffix), output);
@@ -131,6 +128,44 @@ static void CheckWave(string path, XElement stream)
         ((uint?)format.Element("Samples")?.Attribute("value") != size / 2 ||
          (uint?)format.Element("SampleRate")?.Attribute("value") != rate))
         throw new InvalidDataException($"Set Samples to {size / 2} and SampleRate to {rate} in the XML for {path}.");
+}
+
+static AwcFile ReadBank(string input)
+{
+    var awc = new AwcFile();
+    var data = File.ReadAllBytes(input);
+    awc.Load(data, new RpfResourceFileEntry { Name = Path.GetFileName(input), FileSize = (uint)data.Length });
+    if (!string.IsNullOrEmpty(awc.ErrorMessage) || awc.Streams is not { Length: > 0 })
+        throw new InvalidDataException(awc.ErrorMessage ?? "Bank contains no streams.");
+    return awc;
+}
+
+static RelFile ReadConfig(string input)
+{
+    var bytes = File.ReadAllBytes(input);
+    var rel = new RelFile();
+    rel.Load(bytes, new RpfBinaryFileEntry { Name = Path.GetFileName(input), FileSize = (uint)bytes.Length });
+    return rel;
+}
+
+static void CheckStreams(RelFile rel, AwcFile bank)
+{
+    var sounds = rel.RelDatas?.OfType<Dat54SimpleSound>().ToArray();
+    if (sounds is not { Length: > 0 })
+        throw new InvalidDataException("Expected a Dat54 REL with at least one SimpleSound.");
+    if (sounds.Any(s => s.ContainerName.Hash != sounds[0].ContainerName.Hash))
+        throw new InvalidDataException("checkstreams expects SimpleSounds from a single bank.");
+
+    // AWC stores the chunk count in the upper three bits of each stream entry.
+    var ids = bank.Streams.Select(s => s.StreamInfo.Id).ToHashSet();
+    foreach (var sound in sounds)
+    {
+        var id = sound.FileName.Hash & 0x1FFFFFFF;
+        if (sound.FileName.Hash == 0 || !ids.Contains(id))
+            throw new InvalidDataException(
+                $"SimpleSound 0x{sound.NameHash.Hex} references missing stream 0x{id:X8} (FileName 0x{sound.FileName.Hex}).");
+    }
+    Console.WriteLine($"Matched {sounds.Length} SimpleSound reference(s) in {bank.Name}.");
 }
 
 static void WriteConfig(RelFile rel, string output)
